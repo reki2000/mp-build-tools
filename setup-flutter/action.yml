@@ -31,6 +31,15 @@ runs:
       if: runner.os == 'Linux'
       shell: bash
       run: bash "$MP_BUILD_SCRIPTS/setup-linux.sh"
+    # subosito/flutter-action unpacks the Windows SDK archive with unzip,
+    # which the Windows runners no longer have on the PATH.
+    - name: Provide unzip on Windows
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        if command -v unzip >/dev/null; then exit 0; fi
+        choco install unzip --no-progress --yes
+        cygpath -w "${ChocolateyInstall:-C:\ProgramData\chocolatey}/bin" >> "$GITHUB_PATH"
     - uses: subosito/flutter-action@v2
       if: runner.os != 'Linux' || runner.arch != 'ARM64'
       with:
