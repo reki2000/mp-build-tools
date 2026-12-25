@@ -104,28 +104,45 @@ jobs:
       - id: silica
         uses: $/setup-silica
         with:
-          silica-version: 78d3fb3d16202bb17082e807e6aef521ed531e44
-      - name: Generate portable C and the C header
+          silica-version: 3f1ec0afb1e9cd5e3b0e0c77bb02e6ded288faf2
+      - uses: $/setup-flutter
+      - name: Run a Dart program with the Silica library
         shell: bash
         env:
           SLC_OUTPUT: ${{ steps.silica.outputs.slc }}
         run: |
           test "$SLC" = "$SLC_OUTPUT"
-          "$SLC" check test/silica/smoke.slc
-          mkdir -p "$RUNNER_TEMP/smoke"
-          slc build --emit-c --portable-c test/silica/smoke.slc -o "$RUNNER_TEMP/smoke/smoke.c"
-          slc bindgen --flutter test/silica/smoke.slc -o "$RUNNER_TEMP/smoke"
-      - name: Compile and run the generated C
+          cd test/silica
+          dart run bin/smoke.dart
+      - name: Build Flutter applications with the Silica library
+        if: runner.os != 'Linux'
         shell: bash
         run: |
-          cp test/silica/main.c "$RUNNER_TEMP/smoke"
-          cd "$RUNNER_TEMP/smoke"
-          # Every runner has Clang. MSVC rejects the attributes in the generated C.
-          clang -std=gnu11 -O2 main.c smoke.c -o smoke.exe
-          ./smoke.exe
+          package="$PWD/test/silica"
+          if [[ "$RUNNER_OS" == Windows ]]; then package=$(cygpath -m "$package"); fi
+          cd "$RUNNER_TEMP"
+          flutter create --platforms=windows,macos,ios --empty sample
+          cd sample
+          flutter pub add "smoke:{\"path\":\"$package\"}"
+          {
+            echo "import 'package:smoke/smoke.dart';"
+            echo 'void main() => print(smokeAdd(40, 2));'
+          } > lib/main.dart
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            flutter build windows
+            find build/windows -path '*/Release/smoke.dll' | grep .
+          else
+            flutter build macos
+            find build/macos -name smoke.framework | grep .
+            flutter build ios --no-codesign
+            find build/ios -name smoke.framework | grep .
+            flutter build ios --simulator
+            find build/ios/iphonesimulator -name smoke.framework | grep .
+          fi
       - name: Compile the generated C for Android
         if: runner.os == 'Linux' && runner.arch == 'X64'
         shell: bash
         run: |
+          slc build --emit-c --portable-c test/silica/src/smoke.slc -o "$RUNNER_TEMP/smoke.c"
           "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android24 \
-            -std=gnu11 -O2 -shared -fPIC "$RUNNER_TEMP/smoke/smoke.c" -o "$RUNNER_TEMP/smoke/libsmoke.so"
+            -std=gnu11 -O2 -shared -fPIC "$RUNNER_TEMP/smoke.c" -o "$RUNNER_TEMP/libsmoke.so"

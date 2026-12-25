@@ -1,0 +1,10 @@
+package smoke
+
+// The body has an if expression and a vector type, which only GCC and Clang compile.
+@export(flutter)
+fn smoke_add(a u32, b u32) u32 {
+    let lanes = u32x4.splat(a) + u32x4.splat(b)
+    var out [4]u32 = [0, 0, 0, 0]
+    lanes.store(mut out)
+    1 + if out[3] > 0 { out[3] - 1 } else { 0 }
+}

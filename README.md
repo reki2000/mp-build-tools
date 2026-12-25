@@ -37,10 +37,11 @@ Set `silica-version` to a full commit SHA of [silica](https://github.com/reki200
 
 - [setup-silica](setup-silica/action.yml) builds the Stage 0 compiler with Go, caches the binary by host and commit, adds it to `PATH` and sets `SLC` to its absolute path.
 - Dart build hooks receive `PATH` but not `SLC`, so `hook/build.dart` must run `slc` by name.
-- Let the hook run `slc build --emit-c --portable-c` and compile the C file with `CBuilder` of `native_toolchain_c`. The C file does not depend on the host, so a cross build needs no other compiler option.
-- `slc build` without `--emit-c` calls `/usr/bin/clang -std=c23`, which fails on Windows and with the Clang of the Ubuntu 22.04 runners.
+- Use [test/silica/hook/build.dart](test/silica/hook/build.dart) as the template of the hook. It runs `slc build --emit-c --portable-c` and compiles the C file for the target. The C file is the same for every target.
+- Linux, Android, macOS and iOS use the compiler that `CBuilder` of `native_toolchain_c` selects.
+- Windows needs Clang, because `CBuilder` uses MSVC there and MSVC does not accept the generated C. The GitHub runners have Clang. On other machines install the "C++ Clang Compiler for Windows" component of Visual Studio, or LLVM.
+- `slc build` without `--emit-c` calls Clang with `-std=c23`, which fails with the Clang of the Ubuntu 22.04 runners.
 - Browser test jobs install `slc` too, because `dart test` runs the build hooks for the host even with `--platform chrome`.
-- Known limits of the generated C: MSVC, which `CBuilder` uses on Windows, rejects its attributes, and the iOS SDK does not allow its call to `system`. Skip these targets in the hook until Silica changes the generated C.
 
 ## Release
 

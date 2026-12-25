@@ -1,6 +1,0 @@
-package smoke
-
-@export(flutter)
-fn smoke_add(a u32, b u32) u32 {
-    a + b
-}
