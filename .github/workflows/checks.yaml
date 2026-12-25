@@ -91,3 +91,41 @@ jobs:
           $tokens = $null; $errors = $null
           $null = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
           if ($errors.Count) { throw ($errors | Out-String) }
+
+  silica:
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.hosts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: silica
+        uses: $/setup-silica
+        with:
+          silica-version: 78d3fb3d16202bb17082e807e6aef521ed531e44
+      - name: Generate portable C and the C header
+        shell: bash
+        env:
+          SLC_OUTPUT: ${{ steps.silica.outputs.slc }}
+        run: |
+          test "$SLC" = "$SLC_OUTPUT"
+          "$SLC" check test/silica/smoke.slc
+          mkdir -p "$RUNNER_TEMP/smoke"
+          slc build --emit-c --portable-c test/silica/smoke.slc -o "$RUNNER_TEMP/smoke/smoke.c"
+          slc bindgen --flutter test/silica/smoke.slc -o "$RUNNER_TEMP/smoke"
+      - name: Compile and run the generated C
+        shell: bash
+        run: |
+          cp test/silica/main.c "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          # Every runner has Clang. MSVC rejects the attributes in the generated C.
+          clang -std=gnu11 -O2 main.c smoke.c -o smoke.exe
+          ./smoke.exe
+      - name: Compile the generated C for Android
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        shell: bash
+        run: |
+          "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --target=aarch64-linux-android24 \
+            -std=gnu11 -O2 -shared -fPIC "$RUNNER_TEMP/smoke/smoke.c" -o "$RUNNER_TEMP/smoke/libsmoke.so"

@@ -1,0 +1,48 @@
+name: Set up the Silica compiler
+description: Build slc from a pinned Silica commit, cache it and put it on PATH.
+inputs:
+  silica-version:
+    description: Full commit SHA of github.com/reki2000/silica.
+    required: true
+outputs:
+  slc:
+    description: Absolute path of the installed compiler.
+    value: ${{ steps.export.outputs.slc }}
+runs:
+  using: composite
+  steps:
+    - name: Check the Silica version
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SILICA_VERSION: ${{ inputs.silica-version }}
+      run: bash "${ACTION_PATH//\\//}/../scripts/setup-silica.sh" validate
+    - uses: actions/cache@v4
+      id: cache
+      with:
+        path: ${{ runner.temp }}/silica/bin
+        key: silica-slc-${{ runner.os }}-${{ runner.arch }}-${{ inputs.silica-version }}
+    - name: Fetch the Silica source
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        SILICA_VERSION: ${{ inputs.silica-version }}
+      run: bash "${ACTION_PATH//\\//}/../scripts/setup-silica.sh" fetch
+    - uses: actions/setup-go@v5
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        go-version-file: ${{ runner.temp }}/silica/source/go.mod
+        cache: false
+    - name: Build the Silica compiler
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH//\\//}/../scripts/setup-silica.sh" build
+    - name: Export the Silica compiler
+      id: export
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "${ACTION_PATH//\\//}/../scripts/setup-silica.sh" export
