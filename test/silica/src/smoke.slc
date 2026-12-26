@@ -15,14 +15,11 @@ fn smoke_add(a u32, b u32) u32 {
 @export(flutter)
 fn smoke_fill(memory *mut u8, capacity u32, count u32) bool {
     var ring = gpu.MappedRing[u32].from_raw(memory, capacity.usize, 1)
-    if let lease = ring.alloc(count.usize) {
-        var owned = move lease
-        let values = owned.slice
-        for i in 0..<count {
-            values[i.usize] = i * i
-        }
-        true
-    } else {
-        false
+    var lease = ring.alloc(count.usize)
+    if lease == none { return false }
+    let values = lease.slice()
+    for i in 0..<count {
+        values[i.usize] = i * i
     }
+    true
 }

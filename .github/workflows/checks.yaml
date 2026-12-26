@@ -104,7 +104,7 @@ jobs:
       - id: silica
         uses: $/setup-silica
         with:
-          silica-version: ea646db8c1ce30ed1e8eb896775a815366cc7e52
+          silica-version: 3bbacadad502d0f1bdf38ab18ae66aae882411be
       - uses: $/setup-flutter
       - name: Run a Dart program with the Silica library
         shell: bash
