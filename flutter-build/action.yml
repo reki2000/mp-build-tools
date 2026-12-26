@@ -16,6 +16,9 @@ inputs:
   flutter-version:
     description: "Pinned Flutter SDK version."
     default: ""
+  silica-version:
+    description: "Commit SHA of the Silica compiler to install; empty installs none."
+    default: ""
   retention-days:
     description: "Days to retain the uploaded CI artifact."
     default: "90"
@@ -59,6 +62,10 @@ runs:
     - uses: $/setup-flutter
       with:
         flutter-version: ${{ inputs.flutter-version }}
+    - uses: $/setup-silica
+      if: inputs.silica-version != ''
+      with:
+        silica-version: ${{ inputs.silica-version }}
     - name: Configure the application build
       id: configure
       shell: bash

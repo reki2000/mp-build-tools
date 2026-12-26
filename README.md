@@ -25,6 +25,26 @@ Define push/PR/manual triggers and cancellation in the caller. Keep project test
 - Mobile binaries are compiled; mocked unit/widget tests do not validate device dialogs, audio hardware or provisioning. Verify those internally before tagging.
 - Pages deploys the successful `web-wasm` push build: main at `/`, develop at `/develop/`; PR uses a dry run and manual runs do not deploy. Existing `develop/` and `CNAME` are retained.
 
+## Silica
+
+Set `silica-version` to a full commit SHA of [silica](https://github.com/reki2000/silica) to install its compiler `slc` in every build and test job. The default is empty and installs nothing.
+
+```yaml
+    with:
+      artifact-name: my-app
+      silica-version: <silica-commit-sha>
+```
+
+- [setup-silica](setup-silica/action.yml) builds the Stage 0 compiler with Go, caches the binary by host and commit, adds it to `PATH` and sets `SLC` to its absolute path.
+- Dart build hooks receive `PATH` but not `SLC`, so `hook/build.dart` must run `slc` by name.
+- Use [test/silica/hook/build.dart](test/silica/hook/build.dart) as the template of the hook. It runs `slc build --emit-c --portable-c` and compiles the C file for the target. The C file is the same for every target.
+- Linux, Android, macOS and iOS use the compiler that `CBuilder` of `native_toolchain_c` selects.
+- Windows needs Clang, because `CBuilder` uses MSVC there and MSVC does not accept the generated C. The GitHub runners have Clang. On other machines install the "C++ Clang Compiler for Windows" component of Visual Studio, or LLVM.
+- `std.gpu` needs no GPU library. A module writes into memory that the host passes to it, and the host or another package calls Vulkan, Metal, Direct3D or WebGPU.
+- The Wasm targets of `slc` need `wasm-ld` of LLVM, which `setup-silica` does not install.
+- `slc build` without `--emit-c` calls Clang with `-std=c23`, which fails with the Clang of the Ubuntu 22.04 runners.
+- Browser test jobs install `slc` too, because `dart test` runs the build hooks for the host even with `--platform chrome`.
+
 ## Release
 
 Download the `release-*` artifacts from a successful full main/manual run, verify internally, then tag that exact commit with its root version excluding `+build`:
@@ -53,4 +73,4 @@ Map these optional repository secrets explicitly into the build workflow; config
 | Web (`web-wasm`) | Wasm only, no JavaScript fallback; serve over HTTP(S), not `file://`. |
 | Web (`web-js`) | dart2js build; serve over HTTP(S), not `file://`. |
 
-Standalone Actions remain available: [flutter-build](flutter-build/action.yml), [setup-flutter](setup-flutter/action.yml), [build-plan](build-plan/action.yml), [read-version](read-version/action.yml), [release-binaries](release-binaries/action.yml), [deploy-pages](deploy-pages/action.yml). Reusable workflows use GitHub.com's `$/` self references so internal Actions follow the same pinned commit.
+Standalone Actions remain available: [flutter-build](flutter-build/action.yml), [setup-flutter](setup-flutter/action.yml), [setup-silica](setup-silica/action.yml), [build-plan](build-plan/action.yml), [read-version](read-version/action.yml), [release-binaries](release-binaries/action.yml), [deploy-pages](deploy-pages/action.yml). Reusable workflows use GitHub.com's `$/` self references so internal Actions follow the same pinned commit.

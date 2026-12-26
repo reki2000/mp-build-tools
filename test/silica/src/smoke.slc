@@ -1,0 +1,25 @@
+package smoke
+
+import std.gpu
+
+// The body has an if expression and a vector type, which only GCC and Clang compile.
+@export(flutter)
+fn smoke_add(a u32, b u32) u32 {
+    let lanes = u32x4.splat(a) + u32x4.splat(b)
+    var out [4]u32 = [0, 0, 0, 0]
+    lanes.store(mut out)
+    1 + if out[3] > 0 { out[3] - 1 } else { 0 }
+}
+
+// Writes count values into memory of the caller, as a renderer does with a mapped GPU buffer.
+@export(flutter)
+fn smoke_fill(memory *mut u8, capacity u32, count u32) bool {
+    var ring = gpu.MappedRing[u32].from_raw(memory, capacity.usize, 1)
+    var lease = ring.alloc(count.usize)
+    if lease == none { return false }
+    let values = lease.slice()
+    for i in 0..<count {
+        values[i.usize] = i * i
+    }
+    true
+}

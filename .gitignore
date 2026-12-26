@@ -1,4 +1,6 @@
 release-assets/
-pubspec.yaml
+/pubspec.yaml
 SHA256SUMS.txt
 BUILD-METADATA.json
+.dart_tool/
+test/silica/pubspec.lock
