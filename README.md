@@ -40,6 +40,8 @@ Set `silica-version` to a full commit SHA of [silica](https://github.com/reki200
 - Use [test/silica/hook/build.dart](test/silica/hook/build.dart) as the template of the hook. It runs `slc build --emit-c --portable-c` and compiles the C file for the target. The C file is the same for every target.
 - Linux, Android, macOS and iOS use the compiler that `CBuilder` of `native_toolchain_c` selects.
 - Windows needs Clang, because `CBuilder` uses MSVC there and MSVC does not accept the generated C. The GitHub runners have Clang. On other machines install the "C++ Clang Compiler for Windows" component of Visual Studio, or LLVM.
+- `std.gpu` needs no GPU library. A module writes into memory that the host passes to it, and the host or another package calls Vulkan, Metal, Direct3D or WebGPU.
+- The Wasm targets of `slc` need `wasm-ld` of LLVM, which `setup-silica` does not install.
 - `slc build` without `--emit-c` calls Clang with `-std=c23`, which fails with the Clang of the Ubuntu 22.04 runners.
 - Browser test jobs install `slc` too, because `dart test` runs the build hooks for the host even with `--platform chrome`.
 
