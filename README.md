@@ -35,7 +35,8 @@ Set `silica-version` to a full commit SHA of [silica](https://github.com/reki200
       silica-version: <silica-commit-sha>
 ```
 
-- [setup-silica](setup-silica/action.yml) builds the Stage 0 compiler with Go, caches the binary by host and commit, adds it to `PATH` and sets `SLC` to its absolute path.
+- [setup-silica](setup-silica/action.yml) builds the compiler from the C code in the repository with GCC or Clang, caches the binary by host and commit, adds it to `PATH` and sets `SLC` to its absolute path.
+- The commit must be b47f072 or later. Older ones need Go, do not find the standard library or pass wrong arguments to threads.
 - Dart build hooks receive `PATH` but not `SLC`, so `hook/build.dart` must run `slc` by name.
 - Use [test/silica/hook/build.dart](test/silica/hook/build.dart) as the template of the hook. It runs `slc build --emit-c --portable-c` and compiles the C file for the target. The C file is the same for every target.
 - Linux, Android, macOS and iOS use the compiler that `CBuilder` of `native_toolchain_c` selects.
