@@ -14,7 +14,7 @@ fn smoke_add(a u32, b u32) u32 {
 // Writes count values into memory of the caller, as a renderer does with a mapped GPU buffer.
 @export(flutter)
 fn smoke_fill(memory *mut u8, capacity u32, count u32) bool {
-    var ring = gpu.MappedRing[u32].from_raw(memory, capacity.usize, 1)
+    var ring = gpu.MappedRing[u32].fromRaw(memory, capacity.usize, 1)
     var lease = ring.alloc(count.usize)
     if lease == none { return false }
     let values = lease.slice()

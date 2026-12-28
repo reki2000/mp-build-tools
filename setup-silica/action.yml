@@ -29,11 +29,6 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         SILICA_VERSION: ${{ inputs.silica-version }}
       run: bash "${ACTION_PATH//\\//}/../scripts/setup-silica.sh" fetch
-    - uses: actions/setup-go@v5
-      if: steps.cache.outputs.cache-hit != 'true'
-      with:
-        go-version-file: ${{ runner.temp }}/silica/source/go.mod
-        cache: false
     - name: Build the Silica compiler
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash

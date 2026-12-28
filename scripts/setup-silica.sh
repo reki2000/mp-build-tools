@@ -25,12 +25,19 @@ case "${1:?Expected validate, fetch, build or export}" in
     test "$(git -C "$root/source" rev-parse HEAD)" = "$SILICA_VERSION"
     ;;
   build)
-    # Stage 0 is the only compiler with bindgen. It uses only the Go standard library.
+    # The repository has the C code of the compiler, which needs GCC or Clang.
     cd "$root/source"
-    CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$binary" ./cmd/slc
+    mkdir -p "$root/bin"
+    if [[ "$RUNNER_OS" == Windows ]]; then
+      clang -std=gnu11 -O2 -w bootstrap/slc_boot.c -o "$binary" -Xlinker /STACK:16777216
+    else
+      "${CC:-cc}" -std=gnu11 -O2 -w bootstrap/slc_boot.c -lm -o "$binary"
+    fi
+    # slc looks for the standard library beside itself.
+    cp -R stdlib "$root/bin/"
     ;;
   export)
-    "$binary" help
+    "$binary" --version
     bin="$root/bin"
     if [[ "$RUNNER_OS" == Windows ]]; then bin=$(cygpath -w "$bin"); fi
     # Dart build hooks receive PATH but not SLC, so hooks must run slc by name.
